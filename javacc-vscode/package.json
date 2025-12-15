@@ -1,0 +1,33 @@
+{
+  "name": "javacc-support",
+  "displayName": "JavaCC Support",
+  "version": "1.0.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.50.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "javacc",
+        "aliases": ["JavaCC", "javacc"],
+        "extensions": [".jj"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "javacc",
+        "scopeName": "source.javacc",
+        "path": "./syntaxes/javacc.tmLanguage.json"
+      }
+    ],
+    "themes": [
+      {
+        "label": "JavaCC Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/javacc-dark.json"
+      }
+    ]
+  }
+}

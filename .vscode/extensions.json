@@ -1,0 +1,23 @@
+{
+	// See https://go.microsoft.com/fwlink/?LinkId=827846 to learn about workspace recommendations.
+	// Extension identifier format: ${publisher}.${name}. Example: vscode.csharp
+	// List of extensions which should be recommended for users of this workspace.
+	"recommendations": [
+		"redhat.java", // Java support (language server)
+		"vscjava.vscode-java-pack", // Java Extension Pack
+		"vscjava.vscode-java-debug", // Java Debugger
+		"vscjava.vscode-java-test", // Java Testing
+		"vscjava.vscode-maven" // Maven support
+	],
+	// List of extensions recommended by VS Code that should not be recommended for users of this workspace.
+	"unwantedRecommendations": [
+		"dart-code.flutter", // Flutter
+		"dart-code.dart-code", // Dart
+		"ms-python.python", // Python
+		"ms-vscode.cpptools", // C++
+		"ms-vscode.js-debug", // JavaScript Debugger
+		"esbenp.prettier-vscode", // Prettier (JS/HTML/CSS)
+		"ritwickdey.LiveServer", // Web development
+		"formulahendry.code-runner" // General code runner often used for JS/Python/etc.
+	]
+}

@@ -1,0 +1,29 @@
+PARSER_BEGIN(MyParser) 
+package javacc;
+
+public class MyParser {
+    public static void main (String[] args)throws Exception{
+        new MyParser(System.in);
+        MyParser.Start();
+        
+    }
+}
+PARSER_END(MyParser)
+
+SKIP: {
+    " "|"\t"| "\n"| "\r"
+}
+
+TOKEN : {
+    <DIGIT: (["0"-"9"])+>
+    |<ADD: "+">
+
+}
+
+void Start():{}{
+    expressionAdd() <EOF>
+}
+
+void expressionAdd():{}{
+    <DIGIT> (<ADD> <DIGIT>)*
+}

@@ -1,0 +1,6 @@
+// int x = 5;
+// int x; cause error
+
+for(;;){
+    if(x > 0){}
+}

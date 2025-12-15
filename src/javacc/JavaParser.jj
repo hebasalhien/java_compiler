@@ -1,0 +1,370 @@
+options {
+  STATIC = false;
+}
+
+PARSER_BEGIN(JavaParser)
+import java.io.*;
+import java.util.*;
+
+
+public class JavaParser {
+
+   // Symbol table to store all tokens
+    public static Map<String,String> symbolTable = new HashMap<String, String>();
+
+    public static void main(String[] args) throws Exception {
+        JavaParser parser = new JavaParser(new FileInputStream("src\\input.txt"));
+        // Token token;
+
+        // //? store token in arrayList
+        // symbolTable.add(token);
+        
+        System.out.println("\nLexical Analysis Complete. Symbol Table:");
+        
+        /////////////////////////////////////////////////////////////////////////////
+        System.out.println("TOKEN\t\tVALUE\t\tLINE\tCOLUMN");
+        System.out.println("------------------------------------------------");
+        
+        //* only for lexical Analysis `display tokens` */
+        // while ((token = parser.getNextToken()).kind != 0) {
+          //     System.out.println(
+            //         token.kind + "\t\t" +
+            //         token.image + "\t\t" +
+            //         token.beginLine + "\t" +
+            //         token.beginColumn
+            //     );
+            
+            // }
+            //////////////////////////////////////////////////////////////////////////////
+           //* parsing whole program */
+            parser.program();
+    }
+}
+PARSER_END(JavaParser)
+
+/* ================= SKIP ================= */
+
+SKIP : {
+    < WHITESPACE : (" " | "\t" | "\r" | "\n")+ >
+  | < LINE_COMMENT : "//" (~["\n","\r"])* >
+  | < BLOCK_COMMENT : "/*" (~["*"] | "*" ~["/"])* "*/" >
+
+}
+
+
+
+/* ================= TOKENS ================= */
+
+/* ================= TOKENS ================= */
+TOKEN : {
+    /* Keywords */
+    < CLASS      : "class" >
+  | < PUBLIC     : "public" >
+  | < STATIC     : "static" >
+  | < VOID       : "void" >
+  | < INT        : "int" >
+  | < BOOLEAN    : "boolean" >
+  | < IF         : "if" >
+  | < ELSE       : "else" >
+  | < WHILE      : "while" >
+  | < FOR        : "for" >
+  | < RETURN     : "return" >
+  | < TRUE       : "true" >
+  | < FALSE      : "false" >
+
+    /* Identifiers */
+  | < ID : (["a"-"z","A"-"Z","_"]) (["a"-"z","A"-"Z","0"-"9","_"])* >
+
+    /* Literals */
+  | < NUMBER : (["0"-"9"])+ >
+  | < STRING : "\"" (~["\"","\n","\r"])* "\"" >
+
+    /* Operators */
+  | < LE      : "<=" >
+  | < GE      : ">=" >
+  | < EQ      : "==" >
+  | < NEQ     : "!=" >
+  | < AND     : "&&" >
+  | < OR      : "||" >
+  | < ASSIGN   : "=" >
+  | < INCREMENT  : "++" >
+  | < DECREMENT  : "--" >
+  | < PLUS     : "+" >
+  | < MINUS    : "-" >
+  | < MULT    : "*" >
+  | < DIV     : "/" >
+  | < MOD     : "%" >
+  | < LT      : "<" >
+  | < GT      : ">" >
+  | < NOT     : "!" >
+
+    /* Delimiters */
+  | < SEMI    : ";" >
+  | < COMMA   : "," >
+  | < DOT     : "." >
+  | < LPAREN  : "(" >
+  | < RPAREN  : ")" >
+  | < LBRACE  : "{" >
+  | < RBRACE  : "}" >
+  | < LBRACK  : "[" >
+  | < RBRACK  : "]" >
+}
+/******************** Phase 2 ********************** */
+
+/* ================= PARSER RULES ================= */
+
+//* Program → one or more statements */
+void program() :
+{}
+{
+  { }
+    ( statement() )* <EOF>
+}
+
+/* Statement → declaration | assignment | if | while | for | block */
+void statement() :
+{}
+{
+      block()
+    | LOOKAHEAD(<INT> | <BOOLEAN>) declaration()
+    | assignment()
+    | returnStatement()
+    | ifStatement()
+    | whileStatement()
+    | forStatement()
+}
+
+//* Block → { statements } */
+void block() :
+{}
+{
+    <LBRACE> ( statement() )* <RBRACE>
+}
+
+//* Declaration → type id = expression ; */
+void declaration() :
+{}
+{
+    {}
+    declarationWithoutValue()<SEMI>
+}
+
+//* int x
+void declarationWithoutValue() :
+{
+    Token type;
+    Token id;
+}
+{   // int x = 5 ;
+    /* 
+      int -> type
+      x   -> ID
+      =   -> ASSIGN
+      5   -> expression() -> term() -> factor()
+      ;   -> SEMI
+    */
+    type = type()
+    {}
+    id = <ID> (<ASSIGN> expression())?
+    {
+      if (type != null) {  // تأكد من أن النوع تم تحديده بشكل صحيح
+            symbolTable.put(id.image, type.image);
+            System.out.println("Token type: " + type.image);
+            System.out.println("line no: " +type.beginLine);
+            System.out.println("col no: " +type.beginColumn);  
+
+        } else {
+            System.err.println("Error: Missing type in declaration for " + id.image);
+        }
+    }
+}
+
+//* int x = 5
+void declarationWithValue():
+{
+    Token type;
+    Token id;
+}
+{   // int x = 5 ;
+    /* 
+      int -> type
+      x   -> ID
+      =   -> ASSIGN
+      5   -> expression() -> term() -> factor()
+      ;   -> SEMI
+    */
+    type = type()
+    {}
+    id = <ID> <ASSIGN> expression()
+    {
+      if (type != null) {  // تأكد من أن النوع تم تحديده بشكل صحيح
+            symbolTable.put(id.image, type.image);
+            System.out.println("Token type: " + type.image);
+            System.out.println("line no: " +type.beginLine);
+            System.out.println("col no: " +type.beginColumn);  
+
+        } else {
+            System.err.println("Error: Missing type in declaration for " + id.image);
+        }
+    }
+}
+
+
+
+
+
+/* Assignment → id = expression ; */
+void assignment() :
+{}
+{
+    <ID> <ASSIGN> expression() <SEMI>
+}
+
+void returnStatement() :
+{}
+{
+    <RETURN> (expression())? <SEMI>
+}
+
+/* Type → int | boolean */
+Token type() :
+{
+    Token t;
+}
+{
+    ( t = <INT>
+    | t = <BOOLEAN> )
+    { return t; }
+}
+
+
+
+/* Expression → term ((+ | -) term)* */
+void expression() :
+{}
+{
+    term() ( ( <PLUS> | <MINUS> ) term() )*
+}
+
+/* Term → factor ((* | / | %) factor)* */
+void term() :
+{}
+{
+    factor() ( ( <MULT> | <DIV> | <MOD> ) factor() )*
+}
+
+/* Factor → number | identifier | boolean literal | (expression) */
+void factor() :
+{}
+{
+    //  LOOKAHEAD(2) unaryOp()
+    <NUMBER>
+    | <ID>
+    | <TRUE>
+    | <FALSE>
+    | <LPAREN> expression() <RPAREN>
+}
+
+
+
+
+/* If Statement → if (expression) statement [ else statement ] */
+void ifStatement() :
+{}
+{
+    <IF>  conditionCheck() block()
+    ( <ELSE>  block() )?
+}
+
+/* While Statement → while (expression) statement */
+void whileStatement() :
+{}
+{
+    <WHILE> conditionCheck() block()
+}
+//* specific for `for` -----------------------
+void assignmentNoSemi() :
+{}
+{
+    <ID> <ASSIGN> expression()
+}
+
+
+//* ------------------------------------------ */
+
+void forStatement() :
+{}
+{
+  <FOR> <LPAREN>
+    
+      ( declarationWithValue() | assignmentNoSemi())?<SEMI>
+      (booleanExpression())? <SEMI>
+
+      ( updateExpression() ( <COMMA> updateExpression() )* )?
+  <RPAREN>
+  statement()
+
+}
+
+
+// Update يمكن أن يكون assignment أو unaryOp
+void updateExpression() :
+{}
+{
+    assignmentNoSemi()
+  // | unaryOp()
+}
+
+
+//*  condition checker
+void conditionCheck():
+{}
+{
+    <LPAREN> booleanExpression() <RPAREN>
+
+}
+
+
+///*    -------------------------- operations   ---------------- */
+// ++x or x++
+// --x or x--
+void unaryOp() :
+{ Token t; }
+{
+    LOOKAHEAD(2) ( t = <INCREMENT> <ID> { System.out.println("Pre-increment: " + t.image); } )
+  | LOOKAHEAD(2) ( t = <DECREMENT> <ID> { System.out.println("Pre-decrement: " + t.image); } )
+  | LOOKAHEAD(2) ( t = <ID> <INCREMENT> { System.out.println("Post-increment: " + t.image); } )
+  | LOOKAHEAD(2) ( t = <ID> <DECREMENT> { System.out.println("Post-decrement: " + t.image); } )
+}
+
+
+
+// Boolean Expression (handles ||)
+void booleanExpression() :
+{}
+{
+    logicalAndExpression() ( <OR> logicalAndExpression() )*
+}
+
+// Logical AND (&&)
+void logicalAndExpression() :
+{}
+{
+    equalityExpression() ( <AND> equalityExpression() )*
+}
+
+// Equality (==, !=)
+void equalityExpression() :
+{}
+{
+    relationalExpression() ( ( <EQ> | <NEQ> ) relationalExpression() )*
+}
+
+
+// Relational Operators (<, >, <=, >=)
+void relationalExpression() :
+{}
+{
+    expression() ( ( <LT> | <GT> | <LE> | <GE> ) expression() )?
+}
+

@@ -1,0 +1,55 @@
+{
+    "name": "JavaCC Dark",
+    "type": "dark",
+    "colors": {
+        "editor.background": "#1e1e1e",
+        "editor.foreground": "#d4d4d4"
+    },
+    "tokenColors": [
+        {
+            "scope": "keyword.control.javacc",
+            "settings": {
+                "foreground": "#c586c0",
+                "fontStyle": "bold"
+            }
+        },
+        {
+            "scope": "keyword.java",
+            "settings": {
+                "foreground": "#569cd6"
+            }
+        },
+        {
+            "scope": "entity.name.function.javacc",
+            "settings": {
+                "foreground": "#4fc1ff"
+            }
+        },
+        {
+            "scope": "entity.name.type.javacc",
+            "settings": {
+                "foreground": "#ce9178",
+                "fontStyle": "bold"
+            }
+        },
+        {
+            "scope": "string",
+            "settings": {
+                "foreground": "#6a9955"
+            }
+        },
+        {
+            "scope": "constant.numeric",
+            "settings": {
+                "foreground": "#dcdcaa"
+            }
+        },
+        {
+            "scope": "comment",
+            "settings": {
+                "foreground": "#608b4e",
+                "fontStyle": "italic"
+            }
+        }
+    ]
+}

@@ -1,0 +1,13 @@
+int x; ✔️
+int x = 5; ✔️
+
+for(int x = 0 ; x <4; x++){} ❌ x++ not handeled
+for(int x = 0 ; x <4; x=x+4){} ✔️
+
+for(int x; x<4 ; x = x+ 4) {} ❌
+for(;;){}✔️
+if(5> 2) ❌
+if(5> 2){} ✔️
+
+if(5>2){} else {} ✔️
+

@@ -1,0 +1,139 @@
+{
+    "scopeName": "source.javacc",
+    "patterns": [
+        {
+            "include": "#comments"
+        },
+        {
+            "include": "#javaccKeywords"
+        },
+        {
+            "include": "#javaKeywords"
+        },
+        {
+            "include": "#imports"
+        },
+        {
+            "include": "#systemCalls"
+        },
+        {
+            "include": "#tokens"
+        },
+        {
+            "include": "#strings"
+        },
+        {
+            "include": "#numbers"
+        },
+        {
+            "include": "#rules"
+        }
+    ],
+    "repository": {
+        "comments": {
+            "patterns": [
+                {
+                    "name": "comment.line.double-slash.java",
+                    "match": "//.*$"
+                },
+                {
+                    "name": "comment.block.java",
+                    "begin": "/\\*",
+                    "end": "\\*/"
+                }
+            ]
+        },
+        "javaccKeywords": {
+            "patterns": [
+                {
+                    "name": "keyword.control.javacc",
+                    "match": "\\b(options|SKIP|TOKEN|PARSER_BEGIN|PARSER_END)\\b"
+                }
+            ]
+        },
+        "javaKeywords": {
+            "patterns": [
+                {
+                    "name": "keyword.control.java",
+                    "match": "\\b(if|else|while|for|return)\\b"
+                },
+                {
+                    "name": "storage.modifier.java",
+                    "match": "\\b(public|private|protected|static|final)\\b"
+                },
+                {
+                    "name": "storage.type.java",
+                    "match": "\\b(class|void|int|boolean)\\b"
+                },
+                {
+                    "name": "constant.language.java",
+                    "match": "\\b(true|false|null)\\b"
+                }
+            ]
+        },
+        "imports": {
+            "patterns": [
+                {
+                    "name": "keyword.control.import.java",
+                    "match": "\\bimport\\b"
+                },
+                {
+                    "name": "entity.name.namespace.java",
+                    "match": "(?<=import)\\s+[a-zA-Z_][\\w\\.]*"
+                }
+            ]
+        },
+        "systemCalls": {
+            "patterns": [
+                {
+                    "name": "support.class.java",
+                    "match": "\\bSystem\\b"
+                },
+                {
+                    "name": "punctuation.accessor.java",
+                    "match": "\\."
+                },
+                {
+                    "name": "variable.other.object.property.java",
+                    "match": "\\bout\\b"
+                },
+                {
+                    "name": "support.function.java",
+                    "match": "\\bprintln\\b"
+                }
+            ]
+        },
+        "tokens": {
+            "patterns": [
+                {
+                    "name": "entity.name.type.java",
+                    "match": "<[A-Z_]+>"
+                }
+            ]
+        },
+        "strings": {
+            "patterns": [
+                {
+                    "name": "string.quoted.double.java",
+                    "match": "\"([^\"\\\\]|\\\\.)*\""
+                }
+            ]
+        },
+        "numbers": {
+            "patterns": [
+                {
+                    "name": "constant.numeric.java",
+                    "match": "\\b\\d+\\b"
+                }
+            ]
+        },
+        "rules": {
+            "patterns": [
+                {
+                    "name": "entity.name.function.java",
+                    "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\s*(?=\\()"
+                }
+            ]
+        }
+    }
+}
