@@ -3,41 +3,67 @@ options {
 }
 
 PARSER_BEGIN(JavaParser)
+package javacc;
+import javacc.SymbolTable;import java.util.*;
+import javacc.ASTNode;
 import java.io.*;
 import java.util.*;
 
-
 public class JavaParser {
+    // Symbol table instance
+    public SymbolTable symbolTable = new SymbolTable();
+        private String getTokenName(Token token) {
+            String name = tokenImage[token.kind];
+                if (name.equals("\"<\"") || name.equals("\">\"") || name.equals("\"<=\"") || name.equals("\">=\"")) {
+                    return "Operator";  // Keep the operator as is (without any cleaning)
+                }
+            name = name.replace("\"", "").replace("<","").replace(">","");
 
-   // Symbol table to store all tokens
-    public static Map<String,String> symbolTable = new HashMap<String, String>();
+            // Map to token type names
+        switch (name) {
+                case "class": case "public": case "static": case "void": case "int":
+                case "boolean": case "if": case "else": case "while":
+                case "for": case "return": case "true": case "false":
+                    return "Keyword";
+
+                case "=": case "+": case "-": case "*": case "/": case "%": case "==": case "!=": case "<":
+                case ">": case "<=": case ">=": case "&&": case "||": case "!": case "++": case "--":
+                    return "Operator";
+
+                case "(": case ")": case "{": case "}": case "[":
+                case "]": case ";": case ",": case ".":
+                    return "Delimiters";
+
+                default:
+                    return name;
+            }
+        }
+
+        private void recordToken(Token t) {
+            symbolTable.addToken(t, getTokenName(t));
+        }
+
+    // AST root
+    public ProgrameNode astRoot = new ProgrameNode();
 
     public static void main(String[] args) throws Exception {
-        JavaParser parser = new JavaParser(new FileInputStream("src\\input.txt"));
-        // Token token;
+        JavaParser parser = new JavaParser(new FileInputStream("input.txt"));
 
-        // //? store token in arrayList
-        // symbolTable.add(token);
-        
-        System.out.println("\nLexical Analysis Complete. Symbol Table:");
-        
-        /////////////////////////////////////////////////////////////////////////////
-        System.out.println("TOKEN\t\tVALUE\t\tLINE\tCOLUMN");
-        System.out.println("------------------------------------------------");
-        
-        //* only for lexical Analysis `display tokens` */
-        // while ((token = parser.getNextToken()).kind != 0) {
-          //     System.out.println(
-            //         token.kind + "\t\t" +
-            //         token.image + "\t\t" +
-            //         token.beginLine + "\t" +
-            //         token.beginColumn
-            //     );
-            
-            // }
-            //////////////////////////////////////////////////////////////////////////////
-           //* parsing whole program */
-            parser.program();
+        System.out.println("\n========== Starting Parsing ==========\n");
+
+        // Parse the program and build AST
+        parser.program();
+
+        System.out.println("\n========== Parsing Complete ==========\n");
+
+        // Print Symbol Table
+        parser.symbolTable.printSymbolTable();
+
+        // Print AST
+        System.out.println("\n========== ABSTRACT SYNTAX TREE ==========");
+        parser.astRoot.print(0);
+        parser.astRoot.printTree(" ",true);
+        System.out.println("==========================================\n");
     }
 }
 PARSER_END(JavaParser)
@@ -115,45 +141,64 @@ TOKEN : {
 
 //* Program → one or more statements */
 void program() :
-{}
+{ASTNode stmt;}
 {
-  { }
-    ( statement() )* <EOF>
+
+    ( stmt = statement() { astRoot.addStatement(stmt); } )* <EOF>
 }
 
 /* Statement → declaration | assignment | if | while | for | block */
-void statement() :
-{}
+ASTNode statement() :
+{ ASTNode node;}
 {
-      block()
-    | LOOKAHEAD(<INT> | <BOOLEAN>) declaration()
-    | assignment()
-    | returnStatement()
-    | ifStatement()
-    | whileStatement()
-    | forStatement()
+(    node = block()
+    | LOOKAHEAD(<INT> | <BOOLEAN>) node = declaration()
+    |node = assignment()
+    |node = returnStatement()
+    |node = ifStatement()
+    |node = whileStatement()
+    |node = forStatement()
+)
+{return node;}
 }
 
 //* Block → { statements } */
-void block() :
-{}
+ASTNode block() :
+{    Token tLBRACE,tRBRACE;
+     BlockNode block;
+     ASTNode stmt;
+     }
 {
-    <LBRACE> ( statement() )* <RBRACE>
-}
+    tLBRACE = <LBRACE>
+    {
+        recordToken(tLBRACE);
+        block = new BlockNode(tLBRACE.beginLine, tLBRACE.beginColumn);
+    }
+    ( stmt = statement() { block.addStatement(stmt); } )*
+    tRBRACE=<RBRACE>
+    {   recordToken(tRBRACE);
+        return block;
+    }}
 
 //* Declaration → type id = expression ; */
-void declaration() :
-{}
+ASTNode declaration() :
+{ASTNode node;
+ Token tSEMI;}
 {
-    {}
-    declarationWithoutValue()<SEMI>
+
+    node = declarationWithoutValue() tSEMI=<SEMI>
+{
+    recordToken(tSEMI);
+    return node;
+}
 }
 
 //* int x
-void declarationWithoutValue() :
+ASTNode declarationWithoutValue() :
 {
-    Token type;
+    Token type, tAssign;
     Token id;
+    ASTNode init = null;
 }
 {   // int x = 5 ;
     /* 
@@ -164,26 +209,31 @@ void declarationWithoutValue() :
       ;   -> SEMI
     */
     type = type()
-    {}
-    id = <ID> (<ASSIGN> expression())?
+    id = <ID> (tAssign= <ASSIGN> init = expression() { recordToken(tAssign);})?
     {
-      if (type != null) {  // تأكد من أن النوع تم تحديده بشكل صحيح
-            symbolTable.put(id.image, type.image);
-            System.out.println("Token type: " + type.image);
-            System.out.println("line no: " +type.beginLine);
-            System.out.println("col no: " +type.beginColumn);  
+        recordToken(type);
+        recordToken(id);
+        return new DeclarationNode(type.image, id.image, init, id.beginLine, id.beginColumn);
 
-        } else {
-            System.err.println("Error: Missing type in declaration for " + id.image);
-        }
+//      if (type != null) {  // تأكد من أن النوع تم تحديده بشكل صحيح
+//            symbolTable.put(id.image, type.image);
+//            System.out.println("Token type: " + type.image);
+//            System.out.println("line no: " +type.beginLine);
+//            System.out.println("col no: " +type.beginColumn);
+//
+//        } else {
+//            System.err.println("Error: Missing type in declaration for " + id.image);
+//        }
     }
 }
 
 //* int x = 5
-void declarationWithValue():
+ASTNode declarationWithValue():
 {
     Token type;
     Token id;
+    Token tAssign ;
+    ASTNode init;
 }
 {   // int x = 5 ;
     /* 
@@ -194,36 +244,60 @@ void declarationWithValue():
       ;   -> SEMI
     */
     type = type()
-    {}
-    id = <ID> <ASSIGN> expression()
+    id = <ID> tAssign= <ASSIGN> init = expression()
     {
-      if (type != null) {  // تأكد من أن النوع تم تحديده بشكل صحيح
-            symbolTable.put(id.image, type.image);
-            System.out.println("Token type: " + type.image);
-            System.out.println("line no: " +type.beginLine);
-            System.out.println("col no: " +type.beginColumn);  
+        recordToken(type);
+        recordToken(id);
+        recordToken(tAssign);
 
-        } else {
-            System.err.println("Error: Missing type in declaration for " + id.image);
-        }
+
+        // Create AST node
+        return new DeclarationNode(type.image, id.image, init, id.beginLine, id.beginColumn);
     }
-}
+//      if (type != null) {  // تأكد من أن النوع تم تحديده بشكل صحيح
+//            System.out.println("Token type: " + type.image);
+//            System.out.println("line no: " +type.beginLine);
+//            System.out.println("col no: " +type.beginColumn);
+//
+//        } else {
+//            System.err.println("Error: Missing type in declaration for " + id.image);
+//        }
+    }
+
 
 
 
 
 
 /* Assignment → id = expression ; */
-void assignment() :
-{}
+ASTNode assignment() :
 {
-    <ID> <ASSIGN> expression() <SEMI>
+    Token id,tAssign,tSEMI;
+    ASTNode expr;
+
+}
+{
+    id = <ID> tAssign=<ASSIGN> expr = expression() tSEMI=<SEMI>
+{
+        recordToken(id);
+        recordToken(tAssign);
+        recordToken(tSEMI);
+        return new AssignmentNode(id.image, expr, id.beginLine, id.beginColumn);
+
+}
 }
 
-void returnStatement() :
-{}
+ASTNode returnStatement() :
 {
-    <RETURN> (expression())? <SEMI>
+    Token t,tSeMI;
+    ASTNode expr = null;
+}{
+    t=<RETURN> ( expr = expression() )? tSeMI = <SEMI>
+    {
+        recordToken(t);
+        recordToken(tSeMI);
+        return new ReturnNode(expr, t.beginLine, t.beginColumn);
+    }
 }
 
 /* Type → int | boolean */
@@ -240,131 +314,234 @@ Token type() :
 
 
 /* Expression → term ((+ | -) term)* */
-void expression() :
-{}
+ASTNode expression() :
 {
-    term() ( ( <PLUS> | <MINUS> ) term() )*
-}
+    ASTNode left, right;
+    Token op;
+}{
+    left = term()
+    ( ( op = <PLUS> | op = <MINUS> ) right = term()
+      { recordToken(op);
+        left = new BinaryOpNode(op.image, left, right, op.beginLine, op.beginColumn); }
+    )*
+    { return left; }}
 
 /* Term → factor ((* | / | %) factor)* */
-void term() :
-{}
+ASTNode term() :
 {
-    factor() ( ( <MULT> | <DIV> | <MOD> ) factor() )*
+    ASTNode left, right;
+    Token op;
 }
+{
+    left = factor()
+    ( ( op = <MULT> | op = <DIV> | op = <MOD> ) right = factor()
+      { recordToken(op);
+        left = new BinaryOpNode(op.image, left, right, op.beginLine, op.beginColumn); }
+    )*
+    { return left; }}
 
 /* Factor → number | identifier | boolean literal | (expression) */
-void factor() :
-{}
+ASTNode factor() :
 {
-    //  LOOKAHEAD(2) unaryOp()
-    <NUMBER>
-    | <ID>
-    | <TRUE>
-    | <FALSE>
-    | <LPAREN> expression() <RPAREN>
+    Token t,tLPAREN,tRPAREN;
+    ASTNode expr;
+}
+{
+    t = <NUMBER>
+      { recordToken(t);
+        return new LiteralNode(t.image, "int", t.beginLine, t.beginColumn); }
+    | t = <ID>
+      { recordToken(t);
+        return new IdentifierNode(t.image, t.beginLine, t.beginColumn); }
+    | t = <TRUE>
+      { recordToken(t);
+        return new LiteralNode(t.image, "boolean", t.beginLine, t.beginColumn); }
+    | t = <FALSE>
+      { recordToken(t);
+        return new LiteralNode(t.image, "boolean", t.beginLine, t.beginColumn); }
+    | tLPAREN=<LPAREN> expr = expression() tRPAREN=<RPAREN>
+          {
+            recordToken(tLPAREN);
+            recordToken(tRPAREN);
+            return expr; }
+
 }
 
 
 
 
 /* If Statement → if (expression) statement [ else statement ] */
-void ifStatement() :
-{}
+ASTNode ifStatement() :
 {
-    <IF>  conditionCheck() block()
-    ( <ELSE>  block() )?
+    Token t,tELSE;
+    ASTNode cond, thenBlock, elseBlock = null;
+}
+{
+    t = <IF> cond = conditionCheck() thenBlock = block()
+    ( tELSE=<ELSE> elseBlock = block() {recordToken(tELSE);} )?
+    {   recordToken(t);
+        return new IfNode(cond, thenBlock, elseBlock, t.beginLine, t.beginColumn);
+    }
 }
 
 /* While Statement → while (expression) statement */
-void whileStatement() :
-{}
+ASTNode whileStatement() :
 {
-    <WHILE> conditionCheck() block()
+    Token t;
+    ASTNode cond, body;
+}{
+    t = <WHILE> cond = conditionCheck() body = block()
+    {    recordToken(t);
+        return new WhileNode(cond, body, t.beginLine, t.beginColumn);
+    }
 }
 //* specific for `for` -----------------------
-void assignmentNoSemi() :
-{}
+ASTNode assignmentNoSemi() :
 {
-    <ID> <ASSIGN> expression()
+    Token id,tAssign;
+    ASTNode expr;
+}{
+    id = <ID> tAssign=<ASSIGN> expr = expression()
+    {
+        return new AssignmentNode(id.image, expr, id.beginLine, id.beginColumn);
+    }
 }
 
 
 //* ------------------------------------------ */
 
-void forStatement() :
-{}
+ASTNode forStatement() :
 {
-  <FOR> <LPAREN>
-    
-      ( declarationWithValue() | assignmentNoSemi())?<SEMI>
-      (booleanExpression())? <SEMI>
-
-      ( updateExpression() ( <COMMA> updateExpression() )* )?
-  <RPAREN>
-  statement()
+    Token t,tLPAREN,tRPAREN,tSEMI;
+    ASTNode init = null, cond = null, body;
+    List<ASTNode> updates = new ArrayList<ASTNode>();
+    ASTNode update;
+}
+{
+    t = <FOR> tRPAREN=<LPAREN>
+    {recordToken(t);
+     recordToken(tRPAREN);}
+    ( init = declarationWithValue() | init = assignmentNoSemi() )? tSEMI=<SEMI>{recordToken(tSEMI);}
+    ( cond = booleanExpression() )? tSEMI=<SEMI>{recordToken(tSEMI);}
+    ( update = updateExpression() { updates.add(update); }
+      ( <COMMA> update = updateExpression() { updates.add(update); } )* )?
+    tRPAREN=<RPAREN> {recordToken(tRPAREN);}
+    body = statement()
+    {
+        return new ForNode(init, cond, updates, body, t.beginLine, t.beginColumn);
+    }
 
 }
 
 
 // Update يمكن أن يكون assignment أو unaryOp
-void updateExpression() :
-{}
-{
-    assignmentNoSemi()
-  // | unaryOp()
+ASTNode updateExpression() :
+{ ASTNode node; }{
+    node = assignmentNoSemi()
+    { return node; }  // | unaryOp()
 }
 
 
 //*  condition checker
-void conditionCheck():
-{}
+ASTNode conditionCheck():
+{ ASTNode expr;
+  Token tLPAREN,tRPAREN ;}
 {
-    <LPAREN> booleanExpression() <RPAREN>
-
+    tLPAREN=<LPAREN> expr = booleanExpression() tRPAREN=<RPAREN>
+    {
+        recordToken(tLPAREN);
+        recordToken(tRPAREN);
+        return expr; }
 }
 
 
 ///*    -------------------------- operations   ---------------- */
 // ++x or x++
 // --x or x--
-void unaryOp() :
-{ Token t; }
+ASTNode unaryOp() :
 {
-    LOOKAHEAD(2) ( t = <INCREMENT> <ID> { System.out.println("Pre-increment: " + t.image); } )
-  | LOOKAHEAD(2) ( t = <DECREMENT> <ID> { System.out.println("Pre-decrement: " + t.image); } )
-  | LOOKAHEAD(2) ( t = <ID> <INCREMENT> { System.out.println("Post-increment: " + t.image); } )
-  | LOOKAHEAD(2) ( t = <ID> <DECREMENT> { System.out.println("Post-decrement: " + t.image); } )
+    Token op, id;
+    boolean isPrefix;
 }
+{
+    LOOKAHEAD(2) op = <INCREMENT> id = <ID>
+      {
+        recordToken(op);
+        recordToken(id);
+        return new UnaryOpNode(op.image, id.image, true, op.beginLine, op.beginColumn); }
+    | LOOKAHEAD(2) op = <DECREMENT> id = <ID>
+      {
+        recordToken(op);
+        recordToken(id);
+        return new UnaryOpNode(op.image, id.image, true, op.beginLine, op.beginColumn); }
+    | LOOKAHEAD(2) id = <ID> op = <INCREMENT>
+      {
+        recordToken(op);
+        recordToken(id);
+        return new UnaryOpNode(op.image, id.image, false, id.beginLine, id.beginColumn); }
+    | LOOKAHEAD(2) id = <ID> op = <DECREMENT>
+      {
+        recordToken(op);
+        recordToken(id);
+        return new UnaryOpNode(op.image, id.image, false, id.beginLine, id.beginColumn); }
+}
+
 
 
 
 // Boolean Expression (handles ||)
-void booleanExpression() :
-{}
+ASTNode booleanExpression() :
 {
-    logicalAndExpression() ( <OR> logicalAndExpression() )*
+    ASTNode left, right;
+    Token op;
+}
+{
+    left = logicalAndExpression()
+    ( op = <OR> {recordToken(op);}right = logicalAndExpression()
+      { left = new BinaryOpNode(op.image, left, right, op.beginLine, op.beginColumn); }
+    )*
+    { return left; }
 }
 
 // Logical AND (&&)
-void logicalAndExpression() :
-{}
+ASTNode logicalAndExpression() :
 {
-    equalityExpression() ( <AND> equalityExpression() )*
+    ASTNode left, right;
+    Token op;
+}
+{
+    left = equalityExpression()
+    ( op = <AND> {recordToken(op);} right = equalityExpression()
+      { left = new BinaryOpNode(op.image, left, right, op.beginLine, op.beginColumn); }
+    )*
+    { return left; }
 }
 
 // Equality (==, !=)
-void equalityExpression() :
-{}
+ASTNode equalityExpression() :
 {
-    relationalExpression() ( ( <EQ> | <NEQ> ) relationalExpression() )*
+    ASTNode left, right;
+    Token op;
+}
+{
+    left = relationalExpression()
+    ( ( op = <EQ> {recordToken(op);}| op = <NEQ> {recordToken(op);}) right = relationalExpression()
+      { left = new BinaryOpNode(op.image, left, right, op.beginLine, op.beginColumn); }
+    )*
+    { return left; }
 }
 
 
 // Relational Operators (<, >, <=, >=)
-void relationalExpression() :
-{}
+ASTNode relationalExpression() :
 {
-    expression() ( ( <LT> | <GT> | <LE> | <GE> ) expression() )?
+    ASTNode left, right;
+    Token op;
 }
-
+{
+    left = expression()
+    ( ( op = <LT> {recordToken(op);}| op = <GT> {recordToken(op);}| op = <LE> {recordToken(op);}| op = <GE> {recordToken(op);}) right = expression()
+      { left = new BinaryOpNode(op.image, left, right, op.beginLine, op.beginColumn); }
+    )?
+    { return left; }
+}
